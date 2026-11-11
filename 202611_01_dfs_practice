@@ -1,0 +1,80 @@
+'''
+# 정해진 코스를 탐색
+
+next_node = [2, 4, 1, 0, -1]
+
+
+def dfs(current):
+  if current == -1:
+    print("-> 도착! 탐색을 마칩니다.")
+    return
+
+  print(f"현재 방문한 인덱스: {current}")
+
+  next_index = next_node[current]
+  dfs(next_index)
+
+dfs(0)
+
+
+
+# 비용 포함 탐색
+
+next_node = [2, 4, 1, 0, -1]
+
+move_costs = [10, 15, 20, 25, 0]
+
+
+def dfs(current, total_cost):
+  if current == -1:
+    print(f"-> 도착! 최종 누적 비용: {total_cost}")
+    return total_cost
+
+  cost = move_costs[current]
+
+  next_index = next_node[current]
+  return dfs(next_index, total_cost + cost)
+
+final_cost = dfs(0, 0)
+print(f"=== 탐색 완료 (최종 비용: {final_cost}) ===")
+
+'
+# 모든 경로 탐색
+
+def recur(idx, cur):
+    if idx == n:
+        print(dice)
+        return
+
+    dice[idx] = cur
+    recur(idx + 1, 1)
+    if cur < n:
+        recur(idx, cur + 1)
+
+n = 3
+dice = [0 for i in range(n)]
+recur(0, 1)
+
+
+# 중복 없이 탐색
+
+def recur(idx, cur):
+    nums[idx] = cur
+    if idx == n - 1:
+        print(nums)
+        return
+    for nxt in range(1, n + 1):
+        if vis[nxt] == 0:
+            vis[nxt] = 1
+            recur(idx + 1, nxt)
+            vis[nxt] = 0
+n = 4
+nums = [0 for i in range(n)]
+vis = [0 for i in range(n + 1)]
+
+for i in range(1, n + 1):
+    vis[i] = 1
+    recur(0, i)
+    vis[i] = 0
+'''
+            
