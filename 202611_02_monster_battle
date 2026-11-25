@@ -1,0 +1,38 @@
+import random
+
+player_hp = 100
+monster_hp = 100
+
+monster_x = 5
+monster_y = 5
+
+player_x = 5
+player_y = 5
+
+
+if monster_x == player_x and monster_y == player_y:
+    print("몬스터를 만났습니다")
+
+    while monster_hp > 0 and player_hp > 0:
+        print("몬스터hp", monster_hp, "나의hp", player_hp)
+               
+        command = int(input("1. 공격 2. 방어"))
+        if command == 1:
+            damage = random.randint(1, 10)
+            print("적에게", damage, "의 피해를 입혔습니다")
+            monster_hp -= damage
+
+            damage = random.randint(1, 10)
+            print(damage, "의 피해를 입었습니다")
+            player_hp -= damage
+        else:
+            damage = random.randint(1, 3)
+            print("적에게", damage, "의 피해를 입었습니다")
+            player_hp -= damage
+        print()
+    if monster_hp < 0:
+        print("몬스터를 쓰러뜨렸습니다")
+    else:
+        print("모험이 끝났습니다...")
+
+
