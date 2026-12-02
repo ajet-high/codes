@@ -1,0 +1,358 @@
+'''
+윈도우 + r 누르고
+cmd 엔터
+
+pip install pygame-ce
+라고 입력하고 엔터
+
+설치 되면 아래 코드를 입력하고 실행
+
+'''
+
+import sys
+import pygame
+import random
+from pygame.locals import *
+
+class BLOCK():
+    def __init__(self):
+        self.x = 0
+        self.y = 4
+        self.block_num = random.randint(0, 6)
+        self.form = 0
+    
+pygame.init()
+
+FPSCLOCK = pygame.time.Clock()
+GRAY = pygame.Surface((30, 30))
+GRAY.fill((128, 128, 128))
+BLACK = pygame.Surface((30, 30))
+BLACK.fill((0, 0, 0))
+YELLOW = pygame.Surface((30, 30))
+YELLOW.fill((255, 255, 0))
+BLOCK_SIZE = 25
+WIDTH = 12
+HEIGHT = 20
+TERM = 15
+time = 0
+maps = [[0 for i in range(WIDTH)] for j in range(HEIGHT)]
+SURFACE = pygame.display.set_mode((BLOCK_SIZE * WIDTH, BLOCK_SIZE * HEIGHT))
+FORMS =[
+         [ #블록1
+          [['□','■','□','□'],
+           ['□','■','■','□'],
+           ['□','□','■','□'],
+           ['□','□','□','□']],
+          [['□','□','□','□'],
+           ['□','■','■','□'],
+           ['■','■','□','□'],
+           ['□','□','□','□']],
+          [['□','■','□','□'],
+           ['□','■','■','□'],
+           ['□','□','■','□'],
+           ['□','□','□','□']],
+          [['□','□','□','□'],
+           ['□','■','■','□'],
+           ['■','■','□','□'],
+           ['□','□','□','□']]
+          ],
+         [ #블록2
+          [['□','□','■','□'],
+           ['□','■','■','□'],
+           ['□','■','□','□'],
+           ['□','□','□','□']],
+          [['□','■','■','□'],
+           ['□','□','■','■'],
+           ['□','□','□','□'],
+           ['□','□','□','□']],
+          [['□','□','■','□'],
+           ['□','■','■','□'],
+           ['□','■','□','□'],
+           ['□','□','□','□']],
+          [['□','■','■','□'],
+           ['□','□','■','■'],
+           ['□','□','□','□'],
+           ['□','□','□','□']]
+          ],
+         [ #블록3
+          [['□','■','■','□'],
+           ['□','■','■','□'],
+           ['□','□','□','□'],
+           ['□','□','□','□']],
+          [['□','■','■','□'],
+           ['□','■','■','□'],
+           ['□','□','□','□'],
+           ['□','□','□','□']],
+          [['□','■','■','□'],
+           ['□','■','■','□'],
+           ['□','□','□','□'],
+           ['□','□','□','□']],
+          [['□','■','■','□'],
+           ['□','■','■','□'],
+           ['□','□','□','□'],
+           ['□','□','□','□']]
+          ],
+         [ #블록4
+          [['□','■','□','□'],
+           ['■','■','■','□'],
+           ['□','□','□','□'],
+           ['□','□','□','□']],
+          [['□','■','□','□'],
+           ['■','■','□','□'],
+           ['□','■','□','□'],
+           ['□','□','□','□']],
+          [['□','□','□','□'],
+           ['■','■','■','□'],
+           ['□','■','□','□'],
+           ['□','□','□','□']],
+          [['□','■','□','□'],
+           ['□','■','■','□'],
+           ['□','■','□','□'],
+           ['□','□','□','□']]
+          ],
+         [ #블록5
+          [['■','□','□','□'],
+           ['■','■','■','□'],
+           ['□','□','□','□'],
+           ['□','□','□','□']],
+          [['□','■','□','□'],
+           ['□','■','□','□'],
+           ['■','■','□','□'],
+           ['□','□','□','□']],
+          [['□','□','□','□'],
+           ['■','■','■','□'],
+           ['□','□','■','□'],
+           ['□','□','□','□']],
+          [['□','■','■','□'],
+           ['□','■','□','□'],
+           ['□','■','□','□'],
+           ['□','□','□','□']]
+          ],
+         [ #블록6
+          [['□','□','■','□'],
+           ['■','■','■','□'],
+           ['□','□','□','□'],
+           ['□','□','□','□']],
+          [['■','■','□','□'],
+           ['□','■','□','□'],
+           ['□','■','□','□'],
+           ['□','□','□','□']],
+          [['□','□','□','□'],
+           ['■','■','■','□'],
+           ['■','□','□','□'],
+           ['□','□','□','□']],
+          [['□','■','□','□'],
+           ['□','■','□','□'],
+           ['□','■','■','□'],
+           ['□','□','□','□']]
+          ],
+         [ #블록7
+          [['□','□','■','□'],
+           ['□','□','■','□'],
+           ['□','□','■','□'],
+           ['□','□','■','□']],
+          [['□','□','□','□'],
+           ['□','□','□','□'],
+           ['■','■','■','■'],
+           ['□','□','□','□']],
+          [['□','□','■','□'],
+           ['□','□','■','□'],
+           ['□','□','■','□'],
+           ['□','□','■','□']],
+          [['□','□','□','□'],
+           ['□','□','□','□'],
+           ['■','■','■','■'],
+           ['□','□','□','□']]          
+          ]
+         ]
+
+def place_current_block(cur):
+    global maps
+    for i in range(HEIGHT - 1):# 모든 자리에서 현재 블록을 없애두고 
+        for j in range(1, WIDTH - 1):
+            if maps[i][j] == 2:
+                maps[i][j] = 0
+    for i in range(4):
+        for j in range(4):
+            if FORMS[cur.block_num][cur.form][i][j] == '■': # 모양에 맞는 자리만 다시 채운다
+                maps[cur.x + i][cur.y +j] = 2
+         
+def collision_check(cur):
+    global maps
+    check = [0,0,0,0] #왼오위밑
+    for i in range(4):
+        for j in range(4):
+            if FORMS[cur.block_num][cur.form][i][j] == '■': #왼
+                if maps[cur.x + i][cur.y + j - 1] == 1:
+                    check[0] = 1
+    for i in range(4):
+        for j in range(4):
+            if FORMS[cur.block_num][cur.form][i][j] == '■': #오
+                if maps[cur.x + i][cur.y + j + 1] == 1:
+                    check[1] = 1
+    for i in range(4):
+        for j in range(4):
+            if FORMS[cur.block_num][cur.form][i][j] == '■': # 위
+                if maps[cur.x + i - 1][cur.y + j] == 1:
+                    check[2] = 1
+    for i in range(4):
+        for j in range(4):
+            if FORMS[cur.block_num][cur.form][i][j] == '■': # 아래
+                if maps[cur.x + i + 1][cur.y + j] == 1:
+                    check[3] = 1
+    return check # [왼,오,위,아래] 중 충돌하게 될 부분을 1 로 반환
+
+def down_lines(cur_line):
+    global maps
+    for i in range(cur_line - 1, 0, -1):
+        for j in range(1, WIDTH - 1):
+            maps[i + 1][j] = maps[i][j] #윗줄 빼와서 아랫줄 넣기
+                    
+def check_full_line():
+    global maps
+    i = HEIGHT - 2
+    while i > current_block.x - 1:
+        for j in range(1, WIDTH - 1):
+            if maps[i][j] != 1 : #하나라도 1이 아닌 게 있으면 그 줄은 꽉 차지 않았다.
+                break
+        else:
+            down_lines(i) #모두 꽉 찼다면 해당 줄 위로 한칸씩 내림.
+            i += 1 # 줄 한 번 더 체크하기 위해서
+        i -= 1
+
+def when_collision(line): #충돌체크
+    for i in range(4):
+        for j in range(4): 
+            if FORMS[current_block.block_num][current_block.form][i][j] == '■' and \
+               maps[current_block.x + i + line][current_block.y + j] == 1: #현재 위치 4* 4 에서 line 만큼 내려간 곳의 1이 겹친다면
+                return True
+    return False
+    
+
+
+def direct_down(): # 아래로 쭉 내려갈때
+    global maps
+    cnt_line = 0
+    while 1:
+        if when_collision(cnt_line):
+            return cnt_line - 1
+        cnt_line += 1
+    
+
+
+        
+            
+        
+    
+    
+           
+def convert_x_y():
+    mouse_x, mouse_y = pygame.mouse.get_pos()
+    return (mouse_x // BLOCK_SIZE, mouse_y // BLOCK_SIZE)
+
+def make_map_default():
+    global maps
+    for i in range(HEIGHT):
+        maps[i][0] = 1
+        maps[i][WIDTH-1] = 1
+    for i in range(WIDTH):
+        #maps[0][i] = 1
+        maps[HEIGHT-1][i] = 1
+    #maps[10][5] = 1
+
+def line():
+    for i in range(HEIGHT):
+        pygame.draw.line(SURFACE, (255,255,255), [0, i * BLOCK_SIZE], [BLOCK_SIZE * WIDTH, i * BLOCK_SIZE], 1)
+    for i in range(WIDTH):
+        pygame.draw.line(SURFACE, (255,255,255), [i * BLOCK_SIZE, 0], [i * BLOCK_SIZE, BLOCK_SIZE * HEIGHT], 1)
+
+    
+
+make_map_default()    
+
+current_block = BLOCK()
+
+while True:
+    time += 1
+
+    if time > TERM:# 시간이 1초 지났을 때
+        if collision_check(current_block)[3] != 1: #아래가 막혀있지 않으면
+            current_block.x += 1 #한칸 아래로 내려간다.
+            time = 0
+        else: #막혀있다면 
+            if current_block.x < 1:
+                print("game over") #제일 윗칸이면 게임오버
+                for i in range(HEIGHT - 1):
+                    for j in range(1, WIDTH - 1):
+                        maps[i][j] = 0
+            else:
+                for i in range(4): #현재 위치를 박제하고, 새 블록 생성
+                    for j in range(4):
+                        if FORMS[current_block.block_num][current_block.form][i][j] == '■':
+                            maps[current_block.x + i][current_block.y + j] = 1
+                check_full_line() # 모두 차 있는 줄이 있으면 삭제
+            current_block = BLOCK()
+                    
+        
+    for event in pygame.event.get():
+        if event.type == QUIT:
+            pygame.quit()
+            sys.exit()
+        elif event.type == KEYDOWN:
+            #print(collision_check(current_block))
+            '''if event.key == K_UP:
+                if collision_check(current_block)[2] != 1:
+                    current_block.x -= 1'''
+            if event.key == K_DOWN:
+                if collision_check(current_block)[3] != 1:
+                    current_block.x += 1
+            if event.key == K_LEFT:
+                if collision_check(current_block)[0] != 1:
+                    current_block.y -= 1
+            if event.key == K_RIGHT:
+                if collision_check(current_block)[1] != 1:
+                    current_block.y += 1
+                
+            if event.key == K_UP:
+                next_form_num = (current_block.form + 1) % 4 # 만약 다음 모양으로 바꾸었을 때 충돌이 예상된다면
+                collision = False
+                for i in range(4):
+                    for j in range(4): # 다음블록의 모양과 현재 위치 4*4의 1이 겹치는게 있다면 충돌
+                        if FORMS[current_block.block_num][next_form_num][i][j] == '■' and \
+                           maps[current_block.x + i][current_block.y + j] == 1: #현재 위치 4* 4 의 1이 겹친다면
+                            collision = True #충돌
+                if not collision: # 충돌 안 한다면
+                    current_block.form = next_form_num
+
+            if event.key == K_SPACE: # 아래로 쭉 내려가면서 처음 충돌하는 위치 전줄로 옮김
+                current_block.x = direct_down()
+                time = 0
+
+            if event.key == K_b:
+                current_block.block_num += 1
+                if current_block.block_num == 7:
+                    current_block.block_num = 0
+            
+
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if pygame.mouse.get_pressed()[0]:
+                print("LEFT")
+            elif pygame.mouse.get_pressed()[2]:
+                print("RIGHT")
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            print(mouse_x, mouse_y, convert_x_y())
+    place_current_block(current_block)
+            
+    for i in range(HEIGHT):
+        for j in range(WIDTH):
+            if maps[i][j] == 0:
+                SURFACE.blit(BLACK, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+            if maps[i][j] == 1:
+                SURFACE.blit(GRAY, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+            if maps[i][j] == 2:
+                SURFACE.blit(YELLOW, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+    line()
+    
+    #SURFACE.blit(YELLOW, (px * BLOCK_SIZE, py * BLOCK_SIZE))
+    pygame.display.update()
+    FPSCLOCK.tick(TERM)
