@@ -1,0 +1,281 @@
+'''1. 각 인스턴스마다 절대 좌표를 정해놓고,
+스크롤로 속도에 따라 현재 시점의 위치가 전진할 때마다
+그에 맞춰서 화면에 표시 - 배경 중 구름 등
+
+2. 시점위치가 전진되는 타이밍을 누적해서
+해당 타이밍이 누적됐을 때 화면에 적기가 등장해서 움직이고 사라짐.
+배경 스크롤과 무관하게 플레이어가 전후좌우 움직이듯이,
+강제 스크롤되는 배경과 무관하게 자기 할일만 하고 사라짐.
+
+
+미리 리스트에 (등장프레임, 위치, 종류) 등을 세팅해두고,
+해당 프레임을 지날때 인스턴스 생성, 플레이어와 반응 후,
+현재 화면에 표시되고 있는 인스턴스 들 순회하면서
+프레임지난 인스턴스 삭제
+
+
+등장 오브젝트가 수십만개 되지 않고
+팀단위로 나오는건 팀정보로 담아두면 되니까.
+2차원 리스트에 stage 별로 나눠 넣은 다음
+매 스테이지 시작할 때 목록 세팅해두는 걸로 하면
+굳이 모두 순회하지 않아도 됨.
+
+enemy 로 인스턴스를 생성하는 시점에 종류 번호를 매겨서
+종류마다 각 정보에 대응 시키면 간단
+'''
+
+import sys
+import random
+import pygame
+from pygame.locals import *
+
+class Player():
+    def __init__(self):
+        self.x = 100
+        self.y = 150
+        self.size = 15
+        self.speed = 1
+        self.state1 = 0 # 보통, 2발
+        self.state2 = 0 # 보통, 스피드업
+        self.state3 = 0 # 보통, 그림자, 무적
+        self.state4 = 0 # 보통, 죽음
+        self.image = pygame.image.load("twinbee.png")
+    def draw(self):
+        game_surface.blit(self.image, (self.x - self.size, self.y - self.size))
+    def move(self):
+        if pressed_keys[pygame.K_LEFT]:  self.x -= self.speed
+        if pressed_keys[pygame.K_RIGHT]: self.x += self.speed
+        if pressed_keys[pygame.K_DOWN]: self.y += self.speed
+        if pressed_keys[pygame.K_UP]: self.y -= self.speed
+
+class Mob():
+    def __init__(self, id_num, x, y):
+        self.x = x
+        self.y = y
+        self.speed_x = 2
+        self.speed_y = 0
+        self.size = 10
+        self.image = mobs_images[id_num]
+    def move(self):
+        self.x += self.speed_x
+        self.y += self.speed_y
+    def draw(self):
+        game_surface.blit(self.image, (self.x - self.size, self.y - self.size))
+
+class Cloud():
+    def __init__(self, x):
+        self.x = x
+        self.y = -50
+        self.speed = 1
+        self.size = 15 # 충돌체크를 위한 사이즈이고 실제 사이즈보다 작다. 구름의 가운데를 맞춰야 종이 나온다.
+        self.was_hit = 0 # 0이면 종이 나오고, 1이면 나오지 않는다.
+        self.image = pygame.image.load("cloud.png")
+    def move(self):
+        self.y += self.speed
+    def draw(self):
+        game_surface.blit(self.image, (self.x - 26, self.y - 15))
+   
+
+def mobs_export():
+    cur_mob = mobs_ready[0]
+    mob_id = cur_mob[0]
+   
+    for i in range(cur_mob[1]):
+        mobs_in_screen.append(Mob(mob_id, -50 * i, 50)) # 처음 몹의 id 로 몹 내보내기    
+    del mobs_ready[0]
+
+def cloud_export():
+    cloud_x = cloud_ready[0][0] * 80 - 10  # 각각 70, 150, 230에 위치
+    cloud_in_screen.append(Cloud(cloud_x))
+    del cloud_ready[0]
+
+class Attack_ball():
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.size = 3.5
+        self.speed = 5
+        self.image = pygame.image.load("attack_ball.png")
+    def move(self):
+        self.y -= self.speed
+    def draw(self):
+        game_surface.blit(self.image, (self.x - self.size, self.y - self.size))
+           
+def is_collide(obj1, obj2): # 충돌체크
+    return int(((obj1.x - obj2.x) ** 2 + (obj1.y - obj2.y) ** 2) ** 0.5) < obj1.size + obj2.size
+
+def score_display():
+    score_in_screen = font.render("SCORE :" + str(score), True, (0, 0, 0))
+    game_surface.blit(score_in_screen, (10, 10))
+
+
+class Bell():
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.gravity = 0.1
+        self.direct = random.randint(-1, 1) * 0.2
+        self.speed = -2
+        self.size = 10
+        self.num = 0
+        self.cnt = 0 # 맞은 횟수
+        self.image = pygame.image.load("bell0.png")
+        #print(self.x, self.y, self.speed)
+    def move(self):
+        self.x += self.direct
+        self.speed += self.gravity
+        self.y += self.speed
+    def draw(self):
+        game_surface.blit(self.image, (self.x - self.size, self.y - self.size))
+    def change(self):
+        self.cnt += 1
+        if self.cnt % 5 == 0: # 5의 배수일때
+            self.num = self.cnt // 5
+            self.image = pygame.image.load("bell" + str(self.num) + ".png")
+        else:
+            self.num = 0
+            self.image = pygame.image.load("bell0.png")
+        '''
+        if self.cnt == 5:
+            self.num = 1 # 하늘색
+            self.image = pygame.image.load("bell1.png")
+        elif self.cnt == 10:
+            self.num = 2
+            self.image = pygame.image.load("bell2.png")
+        elif self.cnt == 15:
+            self.num = 3
+            self.image = pygame.image.load("bell3.png")
+        elif self.cnt == 20:
+            self.num = 4
+            self.image = pygame.image.load("bell4.png")
+        elif self.cnt >= 25:
+            self.num = 5
+            self.image = pygame.image.load("bell5.png")
+        '''
+       
+    
+
+WIDTH = 256
+HEIGHT = 192
+pygame.init()
+
+SURFACE = pygame.display.set_mode((800, 480))
+game_surface = pygame.Surface((WIDTH, HEIGHT))
+FPSCLOCK = pygame.time.Clock()
+
+font = pygame.font.SysFont("Malgun Gothic", 13)
+
+player = Player()
+attack_balls = []
+mobs_ready = [(1, 3, 3), (1, 4, 10)] # 몹 목록. 등장하는 분류번호와, 갯수, 몇초에 등장하는지 세팅.
+cloud_ready = [(1, 2), (2, 5), (3, 7)] # 구름 목록. 등장 위치와 등장 시간.
+mobs_images = [0, pygame.image.load("mob1.png")]
+mobs_in_screen = []
+cloud_in_screen = []
+bells_image = [pygame.image.load("bell0.png"), # 노란색 - 점수
+               pygame.image.load("bell1.png"), # 하늘색 - 스피드업
+               pygame.image.load("bell2.png"), # 흰색 - 2발
+               pygame.image.load("bell3.png"), # 초록색 - 그림자
+               pygame.image.load("bell4.png"), # 빨간색 - 무적
+               pygame.image.load("bell5.png")] # 검은색 - 죽음
+               
+               
+bells_in_screen = []
+elapsed = 0
+score = 0
+
+while True:
+    elapsed += 0.1
+    if mobs_ready and mobs_ready[0][2] <= elapsed // 6:
+        mobs_export()
+    if cloud_ready and cloud_ready[0][1] <= elapsed // 6:
+        cloud_export()
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_SPACE:
+                #print("space")
+                if player.state1 == 0: # 보통 상태
+                    attack_balls.append(Attack_ball(player.x, player.y))
+                elif player.state1 == 1: # 2발 발사 상태
+                    attack_balls.append(Attack_ball(player.x - 5, player.y))
+                    attack_balls.append(Attack_ball(player.x + 5, player.y))
+                   
+                #print(len(attack_balls))
+
+    pressed_keys = pygame.key.get_pressed()        
+    player.move() # 클래스내에 정의
+
+    game_surface.fill((0, 0, 100))
+
+    for i in range(len(attack_balls) - 1, -1, -1):
+        attack_balls[i].move()
+        if attack_balls[i].y < 0:
+            del attack_balls[i]
+        else:
+            attack_balls[i].draw()
+
+    for i in range(len(cloud_in_screen) - 1, -1, -1):
+        cloud_in_screen[i].move()
+        if cloud_in_screen[i].y > HEIGHT + 100:
+            del cloud_in_screen[i]
+        else:
+            if cloud_in_screen[i].was_hit == 0: #맞은 적이 없는 구름이라면
+                for j in range(len(attack_balls) -1, -1, -1):
+                    if is_collide(cloud_in_screen[i], attack_balls[j]):
+                        del attack_balls[j]
+                        cloud_in_screen[i].was_hit = 1 # 맞음 표시
+                        bells_in_screen.append(Bell(cloud_in_screen[i].x, cloud_in_screen[i].y)) # 종 생성
+            cloud_in_screen[i].draw()
+
+    for i in range(len(bells_in_screen) -1, -1, -1):
+        bells_in_screen[i].move()
+        if bells_in_screen[i].y > HEIGHT + 100:
+            del bells_in_screen[i]
+        elif is_collide(bells_in_screen[i], player):
+            if bells_in_screen[i].num == 1: # 하늘색
+                player.speed = 2
+            elif bells_in_screen[i].num == 2: # 흰색
+                player.state1 = 1 # 2발 발사
+            del bells_in_screen[i]
+            score += 1000
+        else:
+            for j in range(len(attack_balls) -1, -1, -1):
+                if is_collide(bells_in_screen[i], attack_balls[j]):
+                    if bells_in_screen[i].num != 5: # 검은색 종이 아니라면
+                        del attack_balls[j] # 포탄 삭제
+                        bells_in_screen[i].change() # 모양 바꾸고
+                        bells_in_screen[i].speed = random.randint(2, 3) * -1 # 위로 튕긴다.
+                        bells_in_screen[i].direct = random.randint(-1, 1) * 0.3 # 좌우 변동                    
+            bells_in_screen[i].draw()
+
+
+    for i in range(len(mobs_in_screen) - 1, -1, -1):
+        mobs_in_screen[i].move()
+        if abs(mobs_in_screen[i].x) > 300 :
+            del mobs_in_screen[i]
+        else:
+            was_crushed = False
+            for j in range(len(attack_balls) -1, -1, -1):
+                if is_collide(mobs_in_screen[i], attack_balls[j]):
+                    del attack_balls[j]
+                    del mobs_in_screen[i]
+                    score += 10
+                    was_crushed = True
+                    break
+            if was_crushed: continue
+            mobs_in_screen[i].draw() # 살아남았을 경우에만 그림
+
+    player.draw()
+
+    score_display()
+   
+    scaled_SURFACE = pygame.transform.scale(game_surface, (800, 480))
+   
+    SURFACE.blit(scaled_SURFACE, (0, 0))
+
+    pygame.display.update()
+
+    FPSCLOCK.tick(60)
