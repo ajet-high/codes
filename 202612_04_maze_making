@@ -1,0 +1,74 @@
+'''
+21 21 와 같이 행 열 숫자를 입력해 미로를 생성함.
+'''
+import random
+import sys
+from collections import deque
+
+sys.setrecursionlimit(100000)
+
+def correct_check():
+    if maze[n - 2][m - 2] == 0: return False
+
+    vis = [[0 for j in range(m)] for i in range(n)]
+    q = deque()
+    q.append([1, 1])
+    vis[1][1] = 1
+
+    while len(q) > 0:
+        c_x, c_y = q.popleft()
+        #print(c_x, c_y)
+        if c_x == n - 2 and c_y == m - 2:
+            return True
+        for k in range(4):
+            n_x = c_x + dx[k]
+            n_y = c_y + dy[k]
+
+            if 1 <= n_x < n - 1 and 1 <= n_y < m - 1 and maze[n_x][n_y] == 1 and vis[n_x][n_y] == 0:
+                q.append([n_x, n_y])
+                vis[n_x][n_y] = 1
+    return False
+
+def show_map():
+    for i in range(n):
+        for j in range(m):
+            if maze[i][j] == 1:
+                print("□", end = '')
+            else:
+                print("■", end = '')
+        print()
+    print()
+
+def dfs(cur_x, cur_y):
+
+    for i in range(5):
+        nxt = random.randint(0, 3)
+
+        nxt_x = cur_x + dx[nxt] * 2
+        nxt_y = cur_y + dy[nxt] * 2
+
+        if 0 <= nxt_x < n and 0 <= nxt_y < m and maze[nxt_x][nxt_y] == 0:
+            maze[cur_x + dx[nxt]][cur_y + dy[nxt]] = 1
+            maze[nxt_x][nxt_y] = 1
+            dfs(nxt_x, nxt_y)
+        '''else:
+            dfs(cur_x, cur_y)'''
+    
+    #show_map()
+
+n, m = map(int, input().split())
+dx = [1, 0, -1, 0]
+dy = [0, 1, 0, -1]
+
+maze = [[0 for j in range(m)] for i in range(n)]
+maze[1][1] = 1
+dfs(1, 1)
+
+while not correct_check():
+    maze = [[0 for j in range(m)] for i in range(n)]
+    maze[1][1] = 1
+    dfs(1, 1)
+
+show_map()
+
+
