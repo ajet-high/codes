@@ -1,0 +1,88 @@
+import sys
+import pygame
+from pygame.locals import *
+
+pygame.init()
+
+FPSCLOCK = pygame.time.Clock()
+GRAY = pygame.Surface((30, 30))
+GRAY.fill((128, 128, 128))
+BLACK = pygame.Surface((30, 30))
+BLACK.fill((0, 0, 0))
+YELLOW = pygame.Surface((30, 30))
+YELLOW.fill((255, 255, 0))
+
+BLOCK_SIZE = 15
+WIDTH = 40
+HEIGHT = 30
+maps = [[0 for i in range(WIDTH)] for j in range(HEIGHT)]
+SURFACE = pygame.display.set_mode((BLOCK_SIZE * WIDTH, BLOCK_SIZE * HEIGHT))
+
+px, py = 5, 5
+
+def convert_x_y():
+    mouse_x, mouse_y = pygame.mouse.get_pos()
+    return (mouse_x // BLOCK_SIZE, mouse_y // BLOCK_SIZE)
+
+def make_map_default():
+    global maps
+    for i in range(HEIGHT):
+        maps[i][0] = 1
+        maps[i][WIDTH-1] = 1
+    for i in range(WIDTH):
+        maps[0][i] = 1
+        maps[HEIGHT-1][i] = 1
+    maps[10][5] = 1
+
+def line():
+    for i in range(HEIGHT):
+        pygame.draw.line(SURFACE, (255,255,255), [0, i * BLOCK_SIZE], [BLOCK_SIZE * WIDTH, i * BLOCK_SIZE], 1)
+    for i in range(WIDTH):
+        pygame.draw.line(SURFACE, (255,255,255), [i * BLOCK_SIZE, 0], [i * BLOCK_SIZE, BLOCK_SIZE * HEIGHT], 1)
+
+make_map_default()    
+
+while True:
+    for event in pygame.event.get():
+        if event.type == QUIT:
+            pygame.quit()
+            sys.exit()
+        elif event.type == pygame.MOUSEBUTTONDOWN:
+            if pygame.mouse.get_pressed()[0]:
+                print("LEFT")
+            elif pygame.mouse.get_pressed()[2]:
+                print("RIGHT")
+            mouse_x, mouse_y = pygame.mouse.get_pos()
+            print(mouse_x, mouse_y, convert_x_y())
+        elif event.type == pygame.KEYUP:
+            if event.key == pygame.K_UP:
+                print("UP RELEASED")
+            elif event.key == pygame.K_DOWN:
+                print("DOWN RELEASED")
+            elif event.key == pygame.K_LEFT:
+                print("LEFT RELEASED")
+            elif event.key == pygame.K_RIGHT:
+                print("RIGHT RELEASED")
+
+    keys = pygame.key.get_pressed()
+    if keys[pygame.K_UP]:
+        print("UP HOLDING")
+    if keys[pygame.K_DOWN]:
+        print("DOWN HOLDING")
+    if keys[pygame.K_LEFT]:
+        print("LEFT HOLDING")
+    if keys[pygame.K_RIGHT]:
+        print("RIGHT HOLDING")
+           
+    for i in range(HEIGHT):
+        for j in range(WIDTH):
+            if maps[i][j] == 0:
+                SURFACE.blit(BLACK, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+            if maps[i][j] == 1:
+                SURFACE.blit(GRAY, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+    line()
+   
+    SURFACE.blit(YELLOW, (px * BLOCK_SIZE, py * BLOCK_SIZE))
+    pygame.display.update()
+    FPSCLOCK.tick(15)
+           
