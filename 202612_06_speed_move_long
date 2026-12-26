@@ -1,0 +1,129 @@
+import sys # 시스템 명령어를 위해서 불러옴
+import pygame
+import random
+from pygame.locals import * # QUIT 등 기본적인 파이게임 상수 사용하기 위한 세팅
+
+class Player:
+    def __init__(self): # 플레이어 생성
+        self.x = HEIGHT // 2
+        self.y = WIDTH // 2
+
+        maps[self.x][self.y] = 2
+
+    def move(self):
+        for event in pygame.event.get():
+            if event.type == QUIT:
+                pygame.quit()
+                sys.exit()
+            elif event.type == pygame.KEYUP:
+                nxt_x = player.x
+                nxt_y = player.y
+                
+                if event.key == pygame.K_UP: # 위에 누르면
+                    nxt_x -= 1 # x 를 감소
+                elif event.key == pygame.K_DOWN:
+                    nxt_x += 1
+                elif event.key == pygame.K_LEFT:
+                    nxt_y -= 1
+                elif event.key == pygame.K_RIGHT:
+                    nxt_y += 1
+                    
+                if maps[nxt_x][nxt_y] == 1: return # 벽이 있는 자리면 움직이지 않음
+                maps[player.x][player.y] = 0 # 움직이는 것이 확정이므로 자신이 있던 자리는 지움
+
+                player.x = nxt_x
+                player.y = nxt_y
+                maps[player.x][player.y] = 2 # 좌표에 플레이어 이동 확정
+
+                if player.x == food.x and player.y == food.y: # 이동한 자리에 음식이 있었다면 음식 이동
+                    food.move()
+                    global score 
+                    score += 1 # 점수 증가
+
+class Food:
+    def __init__(self): # 생성
+        self.x = 1 # 처음 기본자리
+        self.y = 1 
+        
+    def move(self): # 자리 이동
+        self.x = random.randint(1, HEIGHT - 2) # 벽이 아닌 자리로 생성
+        self.y = random.randint(1, WIDTH - 2)
+        while self.x == player.x and self.y == player.y: # 주인공과 겹치면 다시 생성
+            self.x = random.randint(1, HEIGHT - 2)
+            self.y = random.randint(1, WIDTH - 2)            
+
+        maps[self.x][self.y] = 3 # 맵에 음식을 놓음
+
+def make_map_default(): # 기본 맵 세팅
+    global maps
+    for i in range(HEIGHT): # 제일 왼쪽 끝, 오른쪽 끝
+        maps[i][0] = 1 # 벽으로 설정
+        maps[i][WIDTH-1] = 1
+    for i in range(WIDTH): # 제일 위, 아래
+        maps[0][i] = 1
+        maps[HEIGHT-1][i] = 1
+    maps[10][5] = 1 # 내 맘대로 맵을 그려넣을 수 있음
+
+def line(): # 화면 블록에 구분 선을 그려넣음 (없어도 됨)
+    for i in range(HEIGHT):
+        pygame.draw.line(SURFACE, (255,255,255), [0, i * BLOCK_SIZE], [BLOCK_SIZE * WIDTH, i * BLOCK_SIZE], 1)
+    for i in range(WIDTH):
+        pygame.draw.line(SURFACE, (255,255,255), [i * BLOCK_SIZE, 0], [i * BLOCK_SIZE, BLOCK_SIZE * HEIGHT], 1)
+
+def show_maps():
+    for i in range(HEIGHT):
+        for j in range(WIDTH):
+            if maps[i][j] == 0: # 맵의 숫자에 따라 각각 색깔을 구분해서 표시해둠.
+                SURFACE.blit(BLACK, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+            elif maps[i][j] == 1:
+                SURFACE.blit(GRAY, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+            elif maps[i][j] == 2:
+                SURFACE.blit(RED, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+            elif maps[i][j] == 3:
+                SURFACE.blit(YELLOW, (j * BLOCK_SIZE, i * BLOCK_SIZE))
+
+pygame.init() # 파이게임 작동 시작
+FPSCLOCK = pygame.time.Clock() # 1초에 몇번 반복하게 하는지 세팅하기 위해 시계를 만들어둠.
+
+BLOCK_SIZE = 15 # 한칸의 크기
+WIDTH = 40 # 화면 폭에 들어가는 칸수 (행)
+HEIGHT = 30 # 화면 높이 들어가는 칸수 (열)
+
+maps = [[0 for i in range(WIDTH)] for j in range(HEIGHT)] # 2차원 리스트 세팅
+SURFACE = pygame.display.set_mode((BLOCK_SIZE * WIDTH, BLOCK_SIZE * HEIGHT + 30)) # 아래 글씨 쓸 자리 비워둠.
+font = pygame.font.Font(None, 30)
+
+GRAY = pygame.Surface((BLOCK_SIZE, BLOCK_SIZE)) # 화면에 넣을 블록 세팅
+GRAY.fill((128, 128, 128))
+BLACK = pygame.Surface((BLOCK_SIZE, BLOCK_SIZE))
+BLACK.fill((0, 0, 0))
+YELLOW = pygame.Surface((BLOCK_SIZE, BLOCK_SIZE))
+YELLOW.fill((255, 255, 0))
+RED  = pygame.Surface((BLOCK_SIZE, BLOCK_SIZE))
+RED.fill((255, 0, 0))
+
+make_map_default() # 맵세팅 함수 실행
+
+
+score = 0 # 점수
+time = 0 # 지나간 시간
+player = Player() # 플레이어 생성
+food = Food() # 음식 생성
+food.move() # 음식을 먹으면 이동하는 함수를 맨 처음에 한번 실행
+
+while True:
+    SURFACE.fill((0, 0, 0))
+    player.move()
+    show_maps()
+    line()
+
+    text = font.render("SCORE: " + str(score), True, (255, 255, 255)) # 하얀색 으로 점수 텍스트를 만듬
+    SURFACE.blit(text, (50, BLOCK_SIZE * HEIGHT)) # 만든 점수를 화면에 그림
+
+    time += 0.0333333 # 시간은 0.03 초씩
+
+    time_text = font.render(f"TIME: {int(time):3d}", True, (255, 255, 255))
+    SURFACE.blit(time_text, (200, BLOCK_SIZE * HEIGHT))
+   
+    pygame.display.update() # 그린 화면을 업데이트함.
+    FPSCLOCK.tick(30) # 1초에 30번 반복함.
